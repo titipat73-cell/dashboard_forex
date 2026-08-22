@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FX Desk — แผงสัญญาณรายชั่วโมง</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+:root{
+  --ink:#080D16;--panel:#0F1826;--panel2:#131F31;--line:#22334D;
+  --text:#DEE8F7;--muted:#78899F;--dim:#4A5A72;
+  --long:#22D3A5;--short:#FF6B7A;--flat:#8391A8;--amber:#F0B429;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace;padding:20px 16px 60px}
+.lab{font-family:'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:18px}
+h1{font-family:'Barlow Condensed',sans-serif;font-size:34px;font-weight:700;letter-spacing:.04em;line-height:1;margin:0}
+h1 span{color:var(--amber)}
+.sub{color:var(--muted);font-size:11px;letter-spacing:.1em;margin-top:6px}
+.clock{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}
+.stat{text-align:right}
+.stat b{display:block;font-size:9px;color:var(--dim);letter-spacing:.16em;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase}
+.stat i{font-style:normal;font-size:15px;font-variant-numeric:tabular-nums}
+button{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.12em;font-weight:600;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:2px;padding:9px 16px;font-size:13px;cursor:pointer;transition:.15s}
+button:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--amber);color:#0B1018;border-color:var(--amber)}
+button.go:hover:not(:disabled){filter:brightness(1.12);color:#0B1018}
+.rail{height:2px;background:var(--line);margin-bottom:18px;position:relative;overflow:hidden}
+.rail i{position:absolute;inset:0 auto 0 0;background:var(--amber);width:0;transition:width 1s linear}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:18px;margin-bottom:18px}
+.gset{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.f label{display:block;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.12em;font-size:10px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.f input,.f select{width:100%;background:var(--ink);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:2px;font-family:'IBM Plex Mono',monospace;font-size:13px}
+.f input:focus,.f select:focus{outline:none;border-color:var(--amber)}
+.hint{color:var(--dim);font-size:10px;margin-top:5px;line-height:1.6}
+.hint a{color:var(--amber)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:2px;padding:4px 8px;font-size:12px;display:flex;align-items:center;gap:7px}
+.chip button{background:none;border:none;color:var(--dim);padding:0;font-size:15px;letter-spacing:0}
+.chip button:hover{color:var(--short);border:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:3px;overflow:hidden;border-top:2px solid var(--flat)}
+.card.long{border-top-color:var(--long)}.card.short{border-top-color:var(--short)}
+.ctop{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 16px 10px}
+.sym{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700;letter-spacing:.03em;line-height:1}
+.px{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1;text-align:right}
+.chg{font-size:11px;font-variant-numeric:tabular-nums;text-align:right;margin-top:4px}
+.badge{display:inline-block;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:700;padding:3px 9px;border-radius:2px;margin-top:7px}
+.b-long{background:rgba(34,211,165,.14);color:var(--long);border:1px solid rgba(34,211,165,.4)}
+.b-short{background:rgba(255,107,122,.14);color:var(--short);border:1px solid rgba(255,107,122,.4)}
+.b-flat{background:rgba(131,145,168,.12);color:var(--flat);border:1px solid rgba(131,145,168,.35)}
+.ladder{padding:16px 16px 6px}
+.lrail{position:relative;height:36px}
+.lline{position:absolute;top:17px;left:0;right:0;height:2px;background:var(--line)}
+.zone{position:absolute;top:13px;height:10px;border-radius:1px}
+.zone.risk{background:rgba(255,107,122,.22)}.zone.rew{background:rgba(34,211,165,.20)}
+.node{position:absolute;top:0;transform:translateX(-50%);text-align:center;width:70px}
+.node u{display:block;width:2px;height:18px;margin:9px auto 0;text-decoration:none}
+.node em{display:block;font-style:normal;font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.lcap{font-size:10px;color:var(--dim);text-align:center;margin-top:4px}
+.rows{padding:4px 16px 14px}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px dashed rgba(34,51,77,.7);font-size:13px}
+.row:last-child{border-bottom:none}
+.row span{color:var(--muted);font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:600}
+.row b{font-weight:600;font-variant-numeric:tabular-nums}
+.row small{color:var(--dim);font-size:11px;margin-left:6px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.meta div{background:var(--panel2);padding:8px 6px;text-align:center}
+.meta b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.meta i{font-style:normal;font-size:12px;font-variant-numeric:tabular-nums}
+.foot{padding:8px 16px;font-size:10px;color:var(--dim);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.err{padding:16px;color:var(--short);font-size:12px;line-height:1.6}
+.skel{height:210px;background:linear-gradient(90deg,var(--panel) 25%,var(--panel2) 50%,var(--panel) 75%);background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}.rail i{transition:none}}
+.note{border:1px solid rgba(240,180,41,.35);background:rgba(240,180,41,.07);border-radius:3px;padding:12px 14px;font-size:11px;line-height:1.7;color:#D9C89C;margin-bottom:16px}
+.note b{color:var(--amber);font-family:'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+pre{background:var(--ink);border:1px solid var(--line);padding:12px;font-size:11px;line-height:1.7;white-space:pre-wrap;word-break:break-word;margin:12px 0 0;max-height:260px;overflow:auto}
+.ok{color:var(--long)}.bad{color:var(--short)}.warn{color:var(--amber)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <div>
+      <h1>FX <span>DESK</span></h1>
+      <div class="sub lab">แผงสัญญาณรายชั่วโมง · EMA20/50 + ATR14</div>
+    </div>
+    <div class="clock">
+      <div class="stat"><b>อัพเดตล่าสุด</b><i id="updated" style="color:var(--amber)">—</i></div>
+      <div class="stat"><b>รอบถัดไปใน</b><i id="count">—</i></div>
+      <button class="go" id="btnRun">รีเฟรชเดี๋ยวนี้</button>
+      <button id="btnDiag">ตรวจการเชื่อมต่อ</button>
+      <button id="btnSet">ตั้งค่า</button>
+    </div>
+  </header>
+
+  <div class="rail"><i id="railFill"></i></div>
+
+  <div class="note">
+    <b>อ่านก่อนใช้</b><br>
+    ตัวเลขทุกค่าคำนวณจากสูตรตายตัว (EMA20/EMA50 หาทิศทาง · ATR14 กำหนดระยะ SL · TP วัดเป็นตัวคูณ R)
+    ไม่ใช่การพยากรณ์ราคา ไม่ได้ดูข่าวหรือปัจจัยพื้นฐาน และผมไม่ใช่ที่ปรึกษาการลงทุน
+    ตรวจกับกราฟจริงและใช้วิจารณญาณของคุณเองก่อนส่งคำสั่งเสมอ การเทรด forex มีความเสี่ยงสูง
+  </div>
+
+  <div class="panel" id="setPanel">
+    <div class="gset">
+      <div class="f" style="grid-column:span 2">
+        <label>Twelve Data API key</label>
+        <input type="password" id="apiKey" placeholder="วางคีย์ที่นี่ — เว้นว่างได้">
+        <div class="hint">สมัครฟรีที่ <a href="https://twelvedata.com/pricing" target="_blank" rel="noopener">twelvedata.com</a> (800 คำขอ/วัน).
+          เว้นว่าง = ใช้ข้อมูลรายวันจาก ECB (ไม่มี high/low จริง ใช้ดูทิศทางกว้างเท่านั้น).
+          คีย์ถูกเก็บใน localStorage ของเครื่องคุณ ไม่ถูกส่งไปที่อื่นนอกจาก API เจ้าของคีย์</div>
+      </div>
+      <div class="f"><label>แหล่งข้อมูล</label>
+        <select id="src"><option value="repo">คลังข้อมูลของ repo (แนะนำ)</option><option value="live">ยิง API สดจากเบราว์เซอร์</option></select>
+        <div class="hint">โหมด repo อ่านจาก <code>data/market.json</code> ที่ GitHub Actions อัพเดตให้ทุกชั่วโมง — ไม่ต้องใส่คีย์ ไม่ติด CORS และข้อมูลเดินต่อแม้ปิดหน้าเว็บ</div></div>
+      <div class="f"><label>ไทม์เฟรม</label>
+        <select id="tf"><option value="15min">15 นาที</option><option value="1h" selected>1 ชั่วโมง</option><option value="4h">4 ชั่วโมง</option><option value="1day">รายวัน</option></select></div>
+      <div class="f"><label>รูปแบบจุดเข้า</label>
+        <select id="entryMode"><option value="market">ราคาตลาดปัจจุบัน</option><option value="pullback">รอย่อกลับมาที่ EMA20</option></select></div>
+      <div class="f"><label>SL = ATR ×</label><input type="number" id="slAtr" step="0.1" min="0.5" max="5" value="1.5"></div>
+      <div class="f"><label>TP1 (R)</label><input type="number" id="rr1" step="0.5" min="0.5" value="1.5"></div>
+      <div class="f"><label>TP2 (R)</label><input type="number" id="rr2" step="0.5" min="1" value="3"></div>
+      <div class="f"><label>เงินทุน (USD)</label><input type="number" id="balance" step="100" min="1" value="1000"></div>
+      <div class="f"><label>ความเสี่ยงต่อไม้ (%)</label><input type="number" id="riskPct" step="0.25" min="0.1" max="10" value="1"></div>
+      <div class="f" style="grid-column:span 2">
+        <label>คู่เงินที่ติดตาม</label>
+        <div style="display:flex;gap:8px"><input id="newPair" placeholder="เช่น EUR/JPY"><button id="btnAdd">เพิ่ม</button></div>
+        <div class="chips" id="chips"></div>
+      </div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="go" id="btnRun2">ดึงข้อมูลใหม่ด้วยค่านี้</button>
+      <button id="btnReset">ล้างค่าที่บันทึกไว้</button>
+    </div>
+    <pre id="diag" style="display:none"></pre>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div style="margin-top:22px;font-size:10px;color:var(--dim);line-height:1.8">
+    เวลาแสดงตามโซน Asia/Bangkok · ระบบดึงข้อมูลใหม่ทุกต้นชั่วโมง (นาทีที่ 00) ให้ตรงกับเวลาปิดแท่ง H1 · หน้าต้องเปิดค้างไว้ตัวจับเวลาจึงเดิน
+  </div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const pipSize = s => s.includes('XAU') ? 0.1 : s.endsWith('JPY') ? 0.01 : 0.0001;
+const digits  = s => s.includes('XAU') ? 2   : s.endsWith('JPY') ? 3    : 5;
+const contract= s => s.includes('XAU') ? 100 : 100000;
+
+function emaLast(v,p){ if(v.length<p) return null; const k=2/(p+1);
+  let e=v.slice(0,p).reduce((a,b)=>a+b,0)/p;
+  for(let i=p;i<v.length;i++) e=v[i]*k+e*(1-k); return e; }
+
+function atrWilder(h,l,c,p=14){ if(c.length<p+1) return null; const tr=[];
+  for(let i=1;i<c.length;i++) tr.push(Math.max(h[i]-l[i],Math.abs(h[i]-c[i-1]),Math.abs(l[i]-c[i-1])));
+  let a=tr.slice(0,p).reduce((x,y)=>x+y,0)/p;
+  for(let i=p;i<tr.length;i++) a=(a*(p-1)+tr[i])/p; return a; }
+
+function rsiWilder(c,p=14){ if(c.length<p+1) return null; let g=0,ls=0;
+  for(let i=1;i<=p;i++){ const d=c[i]-c[i-1]; d>=0?g+=d:ls-=d; } g/=p; ls/=p;
+  for(let i=p+1;i<c.length;i++){ const d=c[i]-c[i-1];
+    g=(g*(p-1)+Math.max(d,0))/p; ls=(ls*(p-1)+Math.max(-d,0))/p; }
+  return ls===0?100:100-100/(1+g/ls); }
+
+/* ---------- data ---------- */
+async function fetchTD(sym,tf,key){
+  const url=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${tf}&outputsize=220&order=ASC&apikey=${encodeURIComponent(key)}`;
+  const r=await fetch(url); const j=await r.json();
+  if(j.status==='error'||!j.values) throw new Error(j.message||'API ตอบกลับไม่สมบูรณ์');
+  return {candles:j.values.map(v=>({t:v.datetime,h:+v.high,l:+v.low,c:+v.close})),source:'Twelve Data'};
+}
+async function fetchECB(sym){
+  const [b,q]=sym.split('/');
+  if(!/^[A-Z]{3}$/.test(b)||!/^[A-Z]{3}$/.test(q)) throw new Error(`${sym} ไม่มีในแหล่งสำรอง ต้องใช้ API key`);
+  const end=new Date(), start=new Date(Date.now()-330*864e5), f=d=>d.toISOString().slice(0,10);
+  const r=await fetch(`https://api.frankfurter.app/${f(start)}..${f(end)}?from=${b}&to=${q}`);
+  if(!r.ok) throw new Error('แหล่งสำรองตอบกลับ HTTP '+r.status);
+  const j=await r.json();
+  const rows=Object.entries(j.rates||{}).sort((a,b)=>a[0].localeCompare(b[0]));
+  if(!rows.length) throw new Error('ไม่มีข้อมูลคู่นี้ในแหล่งสำรอง');
+  return {candles:rows.map(([d,o])=>({t:d,h:o[q],l:o[q],c:o[q]})),source:'ECB รายวัน',approx:true};
+}
+
+async function fetchRepoStore(){
+  const r=await fetch('data/market.json?t='+Date.now(),{cache:'no-store'});
+  if(!r.ok) throw new Error('ยังไม่มี data/market.json (HTTP '+r.status+') — ให้ workflow รันสักรอบก่อน');
+  return r.json();
+}
+
+/* ---------- engine ---------- */
+function analyze(sym,cd,cfg){
+  const c=cd.map(x=>x.c), h=cd.map(x=>x.h), l=cd.map(x=>x.l);
+  if(c.length<60) throw new Error('แท่งเทียนไม่พอ (ต้องการ 60 ขึ้นไป ได้มา '+c.length+')');
+  const price=c.at(-1), prev=c.at(-2);
+  const e20=emaLast(c,20), e50=emaLast(c,50), atr=atrWilder(h,l,c,14), rsi=rsiWilder(c,14);
+  const swingHi=Math.max(...h.slice(-50)), swingLo=Math.min(...l.slice(-50));
+  let dir='flat';
+  if(e20>e50 && price>e20) dir='long'; else if(e20<e50 && price<e20) dir='short';
+  const sep=Math.abs(e20-e50)/atr;
+  const strength= sep>1?'แข็งแรง': sep>0.4?'ปานกลาง':'อ่อน';
+  const bias = dir==='flat' ? (e20>=e50?'long':'short') : dir;
+  const sg = bias==='long'?1:-1;
+  const entry = cfg.entryMode==='pullback' ? e20 : price;
+  const sl = entry - sg*cfg.slAtr*atr, risk=Math.abs(entry-sl);
+  const tp1=entry+sg*cfg.rr1*risk, tp2=entry+sg*cfg.rr2*risk;
+  const ps=pipSize(sym), P=x=>x/ps;
+  const [b,q]=sym.split('/'); const cash=cfg.balance*cfg.riskPct/100;
+  let lots=null;
+  if(q==='USD') lots=cash/risk/contract(sym);
+  else if(b==='USD') lots=cash*price/risk/contract(sym);
+  return {price,prev,e20,e50,atr,rsi,swingHi,swingLo,dir,bias,strength,entry,sl,tp1,tp2,
+    pips:{sl:P(risk),tp1:P(Math.abs(tp1-entry)),tp2:P(Math.abs(tp2-entry)),atr:P(atr)},
+    lots,lastBar:cd.at(-1).t};
+}
+
+/* ---------- format ---------- */
+const fmtTime=d=>new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',day:'2-digit',month:'short',
+  year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d);
+const fmtHMS=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);
+  return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')};
+const nextHour=()=>{const d=new Date();d.setMinutes(0,5,0);d.setHours(d.getHours()+1);return d.getTime()};
+
+/* ---------- state ---------- */
+const KEY='fxdesk.v1';
+let pairs=['EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','XAU/USD'];
+let store={}, nextAt=nextHour(), busy=false;
+
+function cfg(){return{slAtr:+$('slAtr').value,rr1:+$('rr1').value,rr2:+$('rr2').value,
+  balance:+$('balance').value,riskPct:+$('riskPct').value,entryMode:$('entryMode').value}}
+
+function save(){ try{ localStorage.setItem(KEY,JSON.stringify({pairs,apiKey:$('apiKey').value,
+  tf:$('tf').value,src:$('src').value,...cfg()})); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(KEY)||'{}');
+  if(s.pairs&&s.pairs.length) pairs=s.pairs;
+  ['apiKey','tf','src','entryMode','slAtr','rr1','rr2','balance','riskPct'].forEach(k=>{ if(s[k]!=null) $(k).value=s[k]; });
+  }catch(e){} }
+
+/* ---------- render ---------- */
+function ladder(a,d){
+  const pts=[['SL',a.sl,'var(--short)'],['Entry',a.entry,'var(--text)'],['TP1',a.tp1,'var(--long)'],['TP2',a.tp2,'var(--long)']];
+  const vs=pts.map(p=>p[1]), lo=Math.min(...vs), hi=Math.max(...vs), pad=(hi-lo)*.12||1;
+  const pos=v=>(v-(lo-pad))/(hi-lo+pad*2)*100;
+  const pE=pos(a.entry),pS=pos(a.sl),pT=pos(a.tp2);
+  return `<div class="ladder"><div class="lrail"><div class="lline"></div>
+    <div class="zone risk" style="left:${Math.min(pE,pS)}%;width:${Math.abs(pE-pS)}%"></div>
+    <div class="zone rew" style="left:${Math.min(pE,pT)}%;width:${Math.abs(pE-pT)}%"></div>
+    ${pts.map(p=>`<div class="node" style="left:${Math.max(5,Math.min(95,pos(p[1])))}%">
+      <em>${p[0]}</em><u style="background:${p[2]}"></u></div>`).join('')}
+    </div><div class="lcap">แถบแดง = ระยะเสี่ยง ${a.pips.sl.toFixed(0)} pip · แถบเขียว = ระยะเป้าหมาย ${a.pips.tp2.toFixed(0)} pip</div></div>`;
+}
+
+function cardHTML(sym){
+  const row=store[sym];
+  if(!row||row.loading) return `<div class="card"><div class="skel"></div></div>`;
+  if(row.error) return `<div class="card"><div class="ctop"><div class="sym">${sym}</div></div>
+    <div class="err">ดึงข้อมูลไม่สำเร็จ<br>${row.error}</div></div>`;
+  const a=row.a,d=digits(sym),chg=(a.price-a.prev)/a.prev*100;
+  const cls=a.dir==='long'?'long':a.dir==='short'?'short':'';
+  const bd=a.dir==='long'?'b-long':a.dir==='short'?'b-short':'b-flat';
+  const tx=a.dir==='long'?'ขาขึ้น · Long':a.dir==='short'?'ขาลง · Short':'ไร้ทิศทาง · รอ';
+  const dc=a.bias==='long'?'var(--long)':'var(--short)';
+  return `<div class="card ${cls}">
+   <div class="ctop"><div><div class="sym">${sym}</div><div class="badge ${bd}">${tx}</div></div>
+    <div><div class="px">${a.price.toFixed(d)}</div>
+     <div class="chg" style="color:${chg>=0?'var(--long)':'var(--short)'}">${chg>=0?'▲':'▼'} ${Math.abs(chg).toFixed(2)}%</div></div></div>
+   ${ladder(a,d)}
+   <div class="rows">
+    <div class="row"><span>จุดเข้า (${$('entryMode').value==='pullback'?'รอย่อ EMA20':'ราคาตลาด'})</span><b style="color:${dc}">${a.entry.toFixed(d)}</b></div>
+    <div class="row"><span>Stop loss</span><b style="color:var(--short)">${a.sl.toFixed(d)}<small>${a.pips.sl.toFixed(0)} pip</small></b></div>
+    <div class="row"><span>Take profit 1 · ${cfg().rr1}R</span><b style="color:var(--long)">${a.tp1.toFixed(d)}<small>${a.pips.tp1.toFixed(0)} pip</small></b></div>
+    <div class="row"><span>Take profit 2 · ${cfg().rr2}R</span><b style="color:var(--long)">${a.tp2.toFixed(d)}<small>${a.pips.tp2.toFixed(0)} pip</small></b></div>
+    <div class="row"><span>ขนาดสถานะ (เสี่ยง ${cfg().riskPct}%)</span><b>${a.lots!=null?a.lots.toFixed(2)+' lot':'—'}</b></div>
+   </div>
+   <div class="meta">
+    <div><b>EMA20</b><i>${a.e20.toFixed(d)}</i></div><div><b>EMA50</b><i>${a.e50.toFixed(d)}</i></div>
+    <div><b>RSI14</b><i style="color:${a.rsi>70?'var(--short)':a.rsi<30?'var(--long)':'var(--text)'}">${a.rsi.toFixed(1)}</i></div>
+    <div><b>ATR14</b><i>${a.pips.atr.toFixed(0)}p</i></div></div>
+   <div class="foot"><span>แนวโน้ม: ${a.strength}</span><span>กรอบ 50 แท่ง: ${a.swingLo.toFixed(d)} – ${a.swingHi.toFixed(d)}</span></div>
+   <div class="foot" style="padding-top:0"><span>แท่งล่าสุด: ${a.lastBar}</span><span>${row.source}${row.approx?' · ประมาณค่า':''}</span></div>
+  </div>`;
+}
+
+function render(){
+  $('grid').innerHTML = pairs.length ? pairs.map(cardHTML).join('')
+    : `<div style="color:var(--muted);padding:40px;text-align:center;border:1px dashed var(--line)">ยังไม่ได้เลือกคู่เงิน</div>`;
+  $('chips').innerHTML = pairs.map(p=>`<span class="chip">${p}<button data-rm="${p}" aria-label="ลบ ${p}">×</button></span>`).join('');
+  $('chips').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
+    pairs=pairs.filter(x=>x!==b.dataset.rm); delete store[b.dataset.rm]; save(); render(); });
+}
+
+/* ---------- run ---------- */
+const netMsg=m=>/Failed to fetch|NetworkError|Load failed/i.test(m)
+  ? 'เบราว์เซอร์บล็อกการเชื่อมต่อ (CORS หรือไม่มีเน็ต) — กดปุ่ม "ตรวจการเชื่อมต่อ" เพื่อดูรายละเอียด' : m;
+
+async function run(){
+  if(busy) return; busy=true; $('btnRun').disabled=$('btnRun2').disabled=true;
+  const c=cfg(), mode=$('src').value;
+  pairs.forEach(p=>store[p]={loading:true}); render();
+  let stamp=new Date();
+
+  if(mode==='repo'){
+    try{
+      const j=await fetchRepoStore();
+      if(j.updatedAt) stamp=new Date(j.updatedAt);
+      for(const sym of pairs){
+        const e=j.pairs&&j.pairs[sym];
+        if(!e)          store[sym]={error:`${sym} ไม่อยู่ในคลัง — เพิ่มลงตัวแปร PAIRS ของ repo แล้วรัน workflow ใหม่`};
+        else if(e.error)store[sym]={error:e.error};
+        else{
+          const cd=e.candles.map(x=>({t:x[0],h:x[1],l:x[2],c:x[3]}));
+          try{ store[sym]={a:analyze(sym,cd,c),candles:cd,source:e.source||'คลัง repo',approx:e.approx}; }
+          catch(err){ store[sym]={error:err.message}; }
+        }
+      }
+    }catch(e){ pairs.forEach(p=>store[p]={error:netMsg(e.message||String(e))}); }
+  }else{
+    const key=$('apiKey').value.trim(), tf=$('tf').value;
+    for(const sym of pairs){
+      try{
+        const res = key ? await fetchTD(sym,tf,key) : await fetchECB(sym);
+        store[sym]={a:analyze(sym,res.candles,c),candles:res.candles,source:res.source,approx:res.approx};
+      }catch(e){ store[sym]={error:netMsg(e.message||String(e))}; }
+      render();
+      await new Promise(r=>setTimeout(r,350));
+    }
+  }
+
+  busy=false; $('btnRun').disabled=$('btnRun2').disabled=false;
+  $('updated').textContent=fmtTime(stamp); nextAt=nextHour(); save(); render();
+}
+
+/* ---------- diagnostics ---------- */
+async function diagnose(){
+  const box=$('diag'); box.style.display='block';
+  const log=[]; const put=(s,cl='')=>{log.push(cl?`<span class="${cl}">${s}</span>`:s); box.innerHTML=log.join('\n');};
+  put('▸ เริ่มตรวจ '+fmtTime(new Date()));
+  put('▸ โปรโตคอลหน้านี้: '+location.protocol+(location.protocol==='file:'?'  (เปิดจากไฟล์ — ปกติใช้ได้)':''));
+  put('▸ สถานะเน็ตของเบราว์เซอร์: '+(navigator.onLine?'ออนไลน์':'ออฟไลน์'), navigator.onLine?'ok':'bad');
+
+  put('\n[0] ทดสอบคลังข้อมูลของ repo (data/market.json)…');
+  try{
+    const j=await fetchRepoStore();
+    const names=Object.keys(j.pairs||{});
+    put(`    สำเร็จ · อัพเดตเมื่อ ${fmtTime(new Date(j.updatedAt))} · ไทม์เฟรม ${j.interval} · ${names.length} คู่`,'ok');
+    if(j.warning) put('    ⚠ '+j.warning,'warn');
+    names.forEach(n=>put(`    ${n.padEnd(9)} ${j.pairs[n].error?'✕ '+j.pairs[n].error:'✓ '+j.pairs[n].candles.length+' แท่ง'}`,
+      j.pairs[n].error?'bad':'ok'));
+  }catch(e){ put('    ล้มเหลว: '+e.message,'bad');
+    put('    → ถ้ายังไม่เคยรัน workflow ให้ไปที่แท็บ Actions แล้วกด Run workflow หนึ่งครั้ง','warn'); }
+
+  put('\n[1] ทดสอบแหล่งสำรอง ECB (ไม่ต้องใช้คีย์)…');
+  try{
+    const t0=performance.now();
+    const r=await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD');
+    const j=await r.json();
+    put(`    สำเร็จ · HTTP ${r.status} · ${Math.round(performance.now()-t0)}ms · EUR/USD = ${j.rates.USD}`,'ok');
+  }catch(e){ put('    ล้มเหลว: '+e.message,'bad');
+    put('    → แปลว่าเบราว์เซอร์/สภาพแวดล้อมนี้บล็อกการเชื่อมต่อออกภายนอก','warn'); }
+
+  const key=$('apiKey').value.trim();
+  put('\n[2] ทดสอบ Twelve Data…');
+  if(!key){ put('    ข้าม — ยังไม่ได้ใส่ API key','warn'); }
+  else{
+    try{
+      const r=await fetch(`https://api.twelvedata.com/time_series?symbol=EUR/USD&interval=${$('tf').value}&outputsize=3&apikey=${encodeURIComponent(key)}`);
+      const j=await r.json();
+      if(j.status==='error') put('    API ปฏิเสธ: '+j.message,'bad');
+      else put(`    สำเร็จ · ได้ ${j.values.length} แท่ง · ล่าสุด ${j.values[0].datetime} @ ${j.values[0].close}`,'ok');
+    }catch(e){ put('    ล้มเหลว: '+e.message,'bad'); }
+  }
+
+  put('\n[3] ทดสอบสัญลักษณ์ที่ติดตามทีละคู่…');
+  if(!key) put('    ข้าม — ต้องมีคีย์','warn');
+  else for(const s of pairs){
+    try{
+      const r=await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(s)}&interval=${$('tf').value}&outputsize=2&apikey=${encodeURIComponent(key)}`);
+      const j=await r.json();
+      put(`    ${s.padEnd(9)} ${j.status==='error'?'✕ '+j.message:'✓ ใช้ได้'}`, j.status==='error'?'bad':'ok');
+    }catch(e){ put(`    ${s.padEnd(9)} ✕ ${e.message}`,'bad'); }
+    await new Promise(r=>setTimeout(r,300));
+  }
+  put('\n▸ จบการตรวจ');
+}
+
+/* ---------- wire up ---------- */
+load(); render();
+$('btnRun').onclick=run; $('btnRun2').onclick=run; $('btnDiag').onclick=diagnose;
+$('btnSet').onclick=()=>{const p=$('setPanel');const h=p.style.display==='none';
+  p.style.display=h?'block':'none';$('btnSet').textContent=h?'ซ่อนตั้งค่า':'ตั้งค่า';};
+$('btnAdd').onclick=()=>{const v=$('newPair').value.trim().toUpperCase().replace(/\s/g,'');
+  if(/^[A-Z]{3}\/[A-Z]{3}$/.test(v)&&!pairs.includes(v)){pairs.push(v);save();render();} $('newPair').value='';};
+['src','tf'].forEach(id=>$(id).addEventListener('change',()=>{save();run();}));
+$('newPair').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnAdd').click()});
+$('btnReset').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){};location.reload()};
+['slAtr','rr1','rr2','balance','riskPct','entryMode'].forEach(id=>$(id).addEventListener('change',()=>{
+  const c=cfg();
+  for(const k of Object.keys(store)){ const r=store[k];
+    if(r&&r.candles){ try{ r.a=analyze(k,r.candles,c);}catch(e){} } }
+  save(); render(); }));
+
+setInterval(()=>{
+  const left=nextAt-Date.now();
+  $('count').textContent=fmtHMS(left);
+  $('railFill').style.width=Math.max(0,Math.min(100,(3600000-Math.max(0,left))/3600000*100))+'%';
+  if(left<=0 && !busy) run();
+},1000);
+
+run();
+</script>
+</body>
+</html>
